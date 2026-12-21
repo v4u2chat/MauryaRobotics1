@@ -1,10 +1,22 @@
-# NRL SDK
-### National Robotics League · for the Hexa Command Hub
+# Maurya Robotics — a hobby robot 🤖
+### Weekend toy project · built with the NRL SDK v1.5.0 on the Hexa Command Hub
 
-The NRL SDK is the software kit teams use to program their robots: the HexaNRL runtime, the
-Hexa* hardware libraries, the project and OpMode wizards, and the Blocks editor. It runs on the
-Hexa Command Hub (robot) and the NRL controller, both built on ESP32-S3. Students write only
-their game logic in `opmodes/`; the SDK handles hardware, wireless comms, timing, and display.
+This is a just-for-fun hobby project: a small ESP32-S3 robot with a tank drive, a geared arm and a
+claw that drives around, picks up a ring and pushes it onto a base, all steered from a handheld
+controller. No deadlines, no trophies, mostly tinkering and learning by breaking things.
+
+It's built on the National Robotics League (NRL) SDK, which takes care of the boring parts
+(hardware drivers, wireless link, timing and the display), so the fun part, the robot's
+behaviour, lives in a single file in `RobotFirmware/opmodes/`. Feel free to poke around, borrow
+ideas, or build your own.
+
+| Setting | Value | Where it's set |
+|---------|-------|----------------|
+| Project name | `MauryaRobotics` | `nrl-project.json` |
+| Team number | **1** | `nrl-project.json`, `-DNRL_TEAM_NUMBER` in `RobotFirmware/platformio.ini` |
+| Team name | Maurya Robotics | `nrl-project.json`, `-DNRL_TEAM_NAME` |
+| ESP-NOW radio channel | **1** | `nrl-project.json`, `-DNRL_WIFI_CHANNEL` |
+| SDK version | 1.5.0 | `RobotFirmware/lib/HexaNRL/src/NRLVersion.h` |
 
 ---
 
@@ -103,43 +115,23 @@ That's it. PlatformIO automatically downloads all library dependencies on first 
 
 ## Getting Started
 
-Every team project starts from the **project wizard**. It stamps your team number into the
-project (which picks your radio channel), writes your `<ProjectName>.code-workspace`, and opens
-it. Don't open or build the downloaded kit folder directly; run the wizard first.
-
-**1. Get the kit.** Download the latest `.zip` from [Releases](../../releases) and extract it,
-or click **"Use this template"** on GitHub and clone your copy.
-
-**2. Run the project wizard** (nothing needs to be open first):
-- Windows: double-click **`tools\new-nrl-project.bat`**
-- macOS: double-click **`tools/new-nrl-project.command`**
-- Linux: run **`bash tools/new-nrl-project.sh`**
-
-It asks for **project name**, **team number**, **team name** and **location**, then creates the
-project.
-
-**3. Start coding.** Your new project opens in VS Code. Create OpModes with **`NRL: New OpMode`**
-(see *Writing Your Code* below) and Build/Upload. PlatformIO installs dependencies on the first
-build.
-
-Non-interactive use:
-```
-py -3 tools/nrl_new_project.py --name MyBot --team 7539 --dir C:\Projects --yes
-```
-Requires **Python 3** (PlatformIO already ships one; on Windows the `py` launcher is used).
-See [tools/README.md](tools/README.md) for all options.
+1. Install the software above.
+2. Clone this repo and open **`MauryaRobotics.code-workspace`** in VS Code (*File → Open Workspace
+   from File…*). It opens the `RobotFirmware` and `ControllerFirmware` folders and adds the
+   `NRL: Flash Controller` and `NRL: New OpMode` tasks.
+3. Flash the controller and the robot (see *Flashing the Firmware* below). PlatformIO installs
+   the robot dependencies on the first build.
+4. On the controller, pick **Ring TeleOp** from the menu, press INIT, then start.
 
 #### What the team number does
 NRL has no roboRIO-style deploy target, so the team number instead selects the **ESP-NOW radio
 channel**, round-robin over the non-overlapping channels **1, 6 and 11** (team 1 → 1, team 2 → 6,
-team 3 → 11, team 4 → 1, …). The robot firmware generated for a project is pinned to that channel
-via `-DNRL_WIFI_CHANNEL`, which spreads kits out when several run in one room. **Set the
-controller's WiFi Channel screen to the same channel.** (Channel is a soft RF split — the button +
-4-digit pairing still keeps kits logically separate.) At a competition, every robot on one field
-must share that field's channel instead; set it with `py -3 tools/set-competition-channel.py`.
-
-> **Maintainers:** this source repo is opened with `NRL_Update_1.code-workspace` at its root.
-> The student kit doesn't ship that file; students always start from the wizard.
+team 3 → 11, team 4 → 1, …). As team 1, this robot is built on **channel 1** via
+`-DNRL_WIFI_CHANNEL=1` in `RobotFirmware/platformio.ini`. **Set the controller's WiFi Channel
+screen to channel 1 too.** (Channel is a soft RF split — the button + 4-digit pairing still keeps
+kits logically separate.) At a competition, every robot on one field must share that field's
+channel: change `-DNRL_WIFI_CHANNEL` (and `channel` in `nrl-project.json`) to the field's channel,
+re-upload the robot, and set the same channel on the controller.
 
 ---
 
@@ -179,8 +171,7 @@ If that doesn't help, delete `~/.platformio/platforms/espressif32` (Windows:
 `%USERPROFILE%\.platformio\platforms\espressif32`) and rebuild — PlatformIO
 re-fetches it automatically.
 
-**`new-nrl-project.bat` / `new-nrl-opmode.bat` say Python wasn't found, or open the
-Microsoft Store**
+**`new-nrl-opmode.bat` says Python wasn't found, or opens the Microsoft Store**
 A fresh Windows install has no real Python, so `python`/`py` resolve to the Store's
 placeholder stub. Just re-run the launcher — it calls `tools/ensure-python.ps1`,
 which detects this and installs a real Python 3 automatically (via winget or the
@@ -206,9 +197,8 @@ https://www.silabs.com/software-and-tools/usb-to-uart-bridge-vcp-drivers
 
 ## Writing Your Code
 
-Your robot code lives in **`RobotFirmware/opmodes/`**, which is empty in the student kit
-(this source repo keeps maintainer test and sample OpModes there). Each file there is
-one OpMode, a program you pick from the Controller menu. Create one with
+Your robot code lives in **`RobotFirmware/opmodes/`**. Each file there is one OpMode, a
+program you pick from the Controller menu (see *Our OpModes* below for what's there now). Create one with
 `Ctrl+Shift+P` → `Tasks: Run Task` → **`NRL: New OpMode`** (or run
 `tools\new-nrl-opmode.bat` / `bash tools/new-nrl-opmode.sh`). That writes the skeleton below,
 with the `REGISTER_OPMODE` line already in place.
@@ -282,6 +272,51 @@ button**.
 
 ---
 
+## Our OpModes
+
+### Ring TeleOp (`RobotFirmware/opmodes/RingTeleOp.cpp`)
+
+Driver-controlled: grab the ring with the arm and claw, then push the base. Tank drive on
+`MOTOR_L` / `MOTOR_R`, a geared arm on `SERVO_1` and a claw on `SERVO_2`.
+
+| Control | Action |
+|---------|--------|
+| Left stick up/down | Drive forward / back |
+| Right stick left/right | Turn |
+| Hold **LB** | Slow mode, for lining up on the ring or base |
+| D-pad **DOWN** / **UP** | Arm to PICKUP height / CARRY height |
+| D-pad **LEFT** / **RIGHT** (hold) | Nudge the arm (25°/s, clamped to `ARM_MIN`…`ARM_MAX`) |
+| **A** / **X** | Close claw (grab) / open claw (release) |
+| **Y** | Auto-grab: arm down → close claw → arm up. Manual arm and claw are locked out while it runs |
+
+Telemetry on the controller: `arm` angle, `claw` state, `speed` (SLOW/fast) and `batt` voltage.
+
+**Tuning constants** (top of the file):
+
+| Constant | Value | Meaning |
+|----------|-------|---------|
+| `ARM_PICKUP` / `ARM_CARRY` | 150° / 60° | Arm at ring height / ring clear of the floor |
+| `ARM_MIN` / `ARM_MAX` | 20° / 170° | Hard limits that protect the gear |
+| `ARM_NUDGE` | 0.25°/tick | D-pad nudge step (100 ticks/s ⇒ 25°/s) |
+| `ARM_RAMP_DPS` | 60°/s | Arm servo speed. Lower is gentler on the gear |
+| `CLAW_OPEN` / `CLAW_CLOSED` | 20° / 100° | Claw angles |
+| `CLAW_RAMP_DPS` | 120°/s | Claw servo speed. Lower is a softer grab |
+| `FAST_SCALE` / `SLOW_SCALE` | 0.75 / 0.40 | Drive top speed, normal and with LB held |
+| `DRIVE_RAMP` | 0.05/tick | Max motor change per tick. Lower gives smoother starts and stops |
+| `STICK_DEADZONE` | 0.10 | Stick values below this count as zero. Raise it if the robot creeps |
+| `STICK_EXPO` | 0.85 | Stick curve: 0 = linear, 1 = fully cubic (gentlest near centre) |
+| `TURN_SCALE` | 0.45 | Scales turning down, since turning is twitchier than driving |
+
+The servo angles are starting guesses: the arm runs through a gear, so its useful range may be
+smaller or reversed. Put the robot on blocks, run the OpMode, nudge the arm with the D-pad while
+watching the `arm` telemetry, and copy the angles you find into `ARM_PICKUP` / `ARM_CARRY` (and
+likewise for the claw). If you change `ARM_RAMP_DPS`, `CLAW_RAMP_DPS` or the arm/claw angles,
+re-check the auto-grab waits (`sleep_ms(1600)` for the arm, `sleep_ms(750)` for the claw) so each
+move finishes before the next starts. If the robot spins when you push the stick forward, swap the
+`.flipped` settings on `leftMotor` / `rightMotor`.
+
+---
+
 ## Library Overview
 
 | Library | Purpose |
@@ -303,21 +338,23 @@ Adafruit LSM6DS and Adafruit Unified Sensor.
 ## Project Structure
 
 ```
+MauryaRobotics.code-workspace  ← Open this in VS Code
+nrl-project.json            ← Project name, team number/name, radio channel
 RobotFirmware/              ← Flash this to the robot
-├── opmodes/                ← YOUR CODE: one .cpp per OpMode
+├── opmodes/                ← THE FUN PART: one .cpp per OpMode (RingTeleOp.cpp)
 ├── src/RobotMain.ino       ← Entry point (do not edit)
-├── lib/HexaNRL/            ← Robot runtime (do not edit)
+├── lib/HexaNRL/            ← Robot runtime, precompiled (do not edit)
+├── platformio.ini          ← Build config: team number, channel, team name
 └── boards/                 ← Custom board definition (reference only; platformio.ini
                                still targets the stock esp32-s3-devkitc-1 profile)
-ControllerFirmware/         ← Controller firmware (the student kit ships it as a
-                               prebuilt image + flasher; nothing to build there)
-lib/                        ← Hardware drivers (HexaServos, HexaIMU, HexaOLED, HexaPower, HexaLineArray,
-                               HexaLED, HexaHAL)
-tools/                      ← Project and OpMode generators, Blocks editor
+ControllerFirmware/         ← Prebuilt controller image + flasher; nothing to build
+lib/                        ← Hardware drivers (HexaServos, HexaIMU, HexaOLED, HexaPower,
+                               HexaLineArray, HexaLED, HexaHAL)
+tools/                      ← OpMode generator and Python bootstrap scripts
 ```
 
 ---
 
 ## License
 
-MIT — free to use, modify, and distribute for educational and competition purposes.
+MIT. Free to use, modify and share. It's a hobby project, so have fun with it.
